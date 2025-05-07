@@ -73,3 +73,19 @@ yarn-error.log
 !.yarn/releases
 !.yarn/sdks
 !.yarn/versions
+
+# React Native
+*.log
+*.lock
+.expo/
+.idea/
+.vscode/
+android/app/build/
+ios/Pods/
+ios/build/
+
+# macOS
+.DS_Store
+
+# Environment
+.env
