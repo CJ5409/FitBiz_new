@@ -65,6 +65,14 @@ export enum WorkoutType {
 }
 
 // Sensor and Location types
+export interface SensorReading {
+  type: 'accelerometer' | 'gyroscope' | 'magnetometer';
+  x: number;
+  y: number;
+  z: number;
+  timestamp: number;
+}
+
 export interface SensorData {
   accelerometer?: AccelerometerData[];
   gyroscope?: GyroscopeData[];
@@ -98,9 +106,13 @@ export interface LocationData {
 export interface WeatherData {
   temperature: number;
   humidity: number;
-  condition: string;
+  condition?: string;
   description: string;
   windSpeed: number;
+  pressure?: number;
+  visibility?: number;
+  uvIndex?: number;
+  icon?: string;
   location: string;
   timestamp: number;
 }
