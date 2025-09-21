@@ -1,0 +1,412 @@
+import React, { useState, useEffect } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  Dimensions,
+  TouchableOpacity,
+} from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { LineChart, BarChart, PieChart } from 'react-native-chart-kit';
+import { useTheme } from '../context/ThemeContext';
+import { WorkoutStats, HealthMetrics, WorkoutType } from '../types';
+
+const { width } = Dimensions.get('window');
+
+const AnalyticsScreen: React.FC = () => {
+  const { theme } = useTheme();
+  const [selectedPeriod, setSelectedPeriod] = useState<'week' | 'month' | 'year'>('week');
+  const [stats, setStats] = useState<WorkoutStats | null>(null);
+  const [healthMetrics, setHealthMetrics] = useState<HealthMetrics[]>([]);
+
+  // Mock data generation
+  useEffect(() => {
+    generateMockData();
+  }, [selectedPeriod]);
+
+  const generateMockData = () => {
+    // Mock workout stats
+    const mockStats: WorkoutStats = {
+      totalWorkouts: 24,
+      totalDuration: 1800 * 24, // 30 minutes average
+      totalCalories: 8500,
+      averageWorkoutDuration: 1800,
+      workoutsByType: {
+        [WorkoutType.STRENGTH]: 10,
+        [WorkoutType.CARDIO]: 8,
+        [WorkoutType.FLEXIBILITY]: 4,
+        [WorkoutType.SPORTS]: 2,
+        [WorkoutType.OTHER]: 0,
+      },
+      weeklyProgress: [],
+      monthlyProgress: [],
+    };
+
+    // Mock health metrics from various APIs
+    const mockHealthMetrics: HealthMetrics[] = Array.from({ length: 7 }, (_, i) => ({
+      steps: 8000 + Math.floor(Math.random() * 4000),
+      heartRate: 65 + Math.floor(Math.random() * 15),
+      sleepHours: 6.5 + Math.random() * 2,
+      activeMinutes: 45 + Math.floor(Math.random() * 30),
+      caloriesOut: 2000 + Math.floor(Math.random() * 500),
+      date: new Date(Date.now() - (6 - i) * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+      source: i % 3 === 0 ? 'mock' : i % 3 === 1 ? 'device' : 'api',
+    }));
+
+    setStats(mockStats);
+    setHealthMetrics(mockHealthMetrics);
+  };
+
+  const chartConfig = {
+    backgroundColor: theme.surface,
+    backgroundGradientFrom: theme.surface,
+    backgroundGradientTo: theme.surface,
+    decimalPlaces: 0,
+    color: (opacity = 1) => theme.primary + Math.floor(opacity * 255).toString(16).padStart(2, '0'),
+    labelColor: (opacity = 1) => theme.text + Math.floor(opacity * 255).toString(16).padStart(2, '0'),
+    style: {
+      borderRadius: 16,
+    },
+    propsForDots: {
+      r: '6',
+      strokeWidth: '2',
+      stroke: theme.primary,
+    },
+  };
+
+  const stepsData = {
+    labels: healthMetrics.map(m => new Date(m.date).toLocaleDateString('en', { weekday: 'short' })),
+    datasets: [
+      {
+        data: healthMetrics.map(m => m.steps),
+        strokeWidth: 3,
+      },
+    ],
+  };
+
+  const workoutTypeData = stats ? [
+    {
+      name: 'Strength',
+      population: stats.workoutsByType[WorkoutType.STRENGTH],
+      color: theme.primary,
+      legendFontColor: theme.text,
+      legendFontSize: 14,
+    },
+    {
+      name: 'Cardio',
+      population: stats.workoutsByType[WorkoutType.CARDIO],
+      color: theme.secondary,
+      legendFontColor: theme.text,
+      legendFontSize: 14,
+    },
+    {
+      name: 'Flexibility',
+      population: stats.workoutsByType[WorkoutType.FLEXIBILITY],
+      color: theme.accent,
+      legendFontColor: theme.text,
+      legendFontSize: 14,
+    },
+    {
+      name: 'Sports',
+      population: stats.workoutsByType[WorkoutType.SPORTS],
+      color: theme.warning,
+      legendFontColor: theme.text,
+      legendFontSize: 14,
+    },
+  ] : [];
+
+  const caloriesData = {
+    labels: healthMetrics.map(m => new Date(m.date).toLocaleDateString('en', { weekday: 'short' })),
+    datasets: [
+      {
+        data: healthMetrics.map(m => m.caloriesOut),
+      },
+    ],
+  };
+
+  const formatDuration = (seconds: number): string => {
+    const hours = Math.floor(seconds / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+    if (hours > 0) {
+      return `${hours}h ${minutes}m`;
+    }
+    return `${minutes}m`;
+  };
+
+  const styles = StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: theme.background,
+    },
+    scrollContent: {
+      padding: 20,
+    },
+    periodSelector: {
+      flexDirection: 'row',
+      backgroundColor: theme.surface,
+      borderRadius: 12,
+      padding: 4,
+      marginBottom: 20,
+    },
+    periodButton: {
+      flex: 1,
+      paddingVertical: 8,
+      paddingHorizontal: 16,
+      borderRadius: 8,
+      alignItems: 'center',
+    },
+    selectedPeriod: {
+      backgroundColor: theme.primary,
+    },
+    periodText: {
+      fontSize: 14,
+      fontWeight: '600',
+      color: theme.textSecondary,
+    },
+    selectedPeriodText: {
+      color: '#FFFFFF',
+    },
+    statsGrid: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      justifyContent: 'space-between',
+      marginBottom: 20,
+    },
+    statCard: {
+      width: (width - 60) / 2,
+      backgroundColor: theme.surface,
+      borderRadius: 16,
+      padding: 16,
+      marginBottom: 16,
+      alignItems: 'center',
+      elevation: 2,
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.1,
+      shadowRadius: 4,
+    },
+    statValue: {
+      fontSize: 24,
+      fontWeight: 'bold',
+      color: theme.primary,
+      marginBottom: 4,
+    },
+    statLabel: {
+      fontSize: 12,
+      color: theme.textSecondary,
+      textAlign: 'center',
+    },
+    chartCard: {
+      backgroundColor: theme.surface,
+      borderRadius: 16,
+      padding: 16,
+      marginBottom: 20,
+      elevation: 2,
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.1,
+      shadowRadius: 4,
+    },
+    chartTitle: {
+      fontSize: 18,
+      fontWeight: '600',
+      color: theme.text,
+      marginBottom: 16,
+      textAlign: 'center',
+    },
+    healthMetricsCard: {
+      backgroundColor: theme.surface,
+      borderRadius: 16,
+      padding: 16,
+      marginBottom: 20,
+      elevation: 2,
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.1,
+      shadowRadius: 4,
+    },
+    metricRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      paddingVertical: 12,
+      borderBottomWidth: 1,
+      borderBottomColor: theme.border,
+    },
+    lastMetricRow: {
+      borderBottomWidth: 0,
+    },
+    metricInfo: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      flex: 1,
+    },
+    metricIcon: {
+      marginRight: 12,
+    },
+    metricText: {
+      fontSize: 16,
+      color: theme.text,
+      flex: 1,
+    },
+    metricValue: {
+      fontSize: 16,
+      fontWeight: '600',
+      color: theme.primary,
+    },
+    sourceTag: {
+      fontSize: 10,
+      color: theme.textSecondary,
+      backgroundColor: theme.card,
+      paddingHorizontal: 6,
+      paddingVertical: 2,
+      borderRadius: 4,
+      marginLeft: 8,
+    },
+  });
+
+  if (!stats || healthMetrics.length === 0) {
+    return (
+      <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
+        <Text style={{ color: theme.text }}>Loading analytics...</Text>
+      </View>
+    );
+  }
+
+  const todayMetrics = healthMetrics[healthMetrics.length - 1];
+
+  return (
+    <View style={styles.container}>
+      <ScrollView style={styles.scrollContent} showsVerticalScrollIndicator={false}>
+        {/* Period Selector */}
+        <View style={styles.periodSelector}>
+          {(['week', 'month', 'year'] as const).map((period) => (
+            <TouchableOpacity
+              key={period}
+              style={[
+                styles.periodButton,
+                selectedPeriod === period && styles.selectedPeriod,
+              ]}
+              onPress={() => setSelectedPeriod(period)}
+            >
+              <Text
+                style={[
+                  styles.periodText,
+                  selectedPeriod === period && styles.selectedPeriodText,
+                ]}
+              >
+                {period.charAt(0).toUpperCase() + period.slice(1)}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        {/* Stats Grid */}
+        <View style={styles.statsGrid}>
+          <View style={styles.statCard}>
+            <Text style={styles.statValue}>{stats.totalWorkouts}</Text>
+            <Text style={styles.statLabel}>Total Workouts</Text>
+          </View>
+          <View style={styles.statCard}>
+            <Text style={styles.statValue}>{formatDuration(stats.totalDuration)}</Text>
+            <Text style={styles.statLabel}>Total Time</Text>
+          </View>
+          <View style={styles.statCard}>
+            <Text style={styles.statValue}>{stats.totalCalories.toLocaleString()}</Text>
+            <Text style={styles.statLabel}>Calories Burned</Text>
+          </View>
+          <View style={styles.statCard}>
+            <Text style={styles.statValue}>{formatDuration(stats.averageWorkoutDuration)}</Text>
+            <Text style={styles.statLabel}>Avg Duration</Text>
+          </View>
+        </View>
+
+        {/* Steps Chart */}
+        <View style={styles.chartCard}>
+          <Text style={styles.chartTitle}>Daily Steps</Text>
+          <LineChart
+            data={stepsData}
+            width={width - 72}
+            height={220}
+            chartConfig={chartConfig}
+            bezier
+            style={{ borderRadius: 16 }}
+          />
+        </View>
+
+        {/* Workout Types Distribution */}
+        <View style={styles.chartCard}>
+          <Text style={styles.chartTitle}>Workout Types</Text>
+          <PieChart
+            data={workoutTypeData}
+            width={width - 72}
+            height={200}
+            chartConfig={chartConfig}
+            accessor="population"
+            backgroundColor="transparent"
+            paddingLeft="15"
+            center={[10, 0]}
+          />
+        </View>
+
+        {/* Calories Chart */}
+        <View style={styles.chartCard}>
+          <Text style={styles.chartTitle}>Daily Calories</Text>
+          <BarChart
+            data={caloriesData}
+            width={width - 72}
+            height={220}
+            chartConfig={chartConfig}
+            style={{ borderRadius: 16 }}
+            yAxisLabel=""
+            yAxisSuffix=" kcal"
+          />
+        </View>
+
+        {/* Health Metrics from APIs */}
+        <View style={styles.healthMetricsCard}>
+          <Text style={styles.chartTitle}>Today's Health Metrics</Text>
+          
+          <View style={styles.metricRow}>
+            <View style={styles.metricInfo}>
+              <Ionicons name="walk" size={20} color={theme.primary} style={styles.metricIcon} />
+              <Text style={styles.metricText}>Steps</Text>
+            </View>
+            <Text style={styles.metricValue}>{todayMetrics.steps.toLocaleString()}</Text>
+            <Text style={styles.sourceTag}>{todayMetrics.source}</Text>
+          </View>
+
+          <View style={styles.metricRow}>
+            <View style={styles.metricInfo}>
+              <Ionicons name="heart" size={20} color={theme.error} style={styles.metricIcon} />
+              <Text style={styles.metricText}>Heart Rate</Text>
+            </View>
+            <Text style={styles.metricValue}>{todayMetrics.heartRate} BPM</Text>
+            <Text style={styles.sourceTag}>device</Text>
+          </View>
+
+          <View style={styles.metricRow}>
+            <View style={styles.metricInfo}>
+              <Ionicons name="moon" size={20} color={theme.accent} style={styles.metricIcon} />
+              <Text style={styles.metricText}>Sleep</Text>
+            </View>
+            <Text style={styles.metricValue}>{todayMetrics.sleepHours?.toFixed(1)}h</Text>
+            <Text style={styles.sourceTag}>api</Text>
+          </View>
+
+          <View style={[styles.metricRow, styles.lastMetricRow]}>
+            <View style={styles.metricInfo}>
+              <Ionicons name="flame" size={20} color={theme.warning} style={styles.metricIcon} />
+              <Text style={styles.metricText}>Active Minutes</Text>
+            </View>
+            <Text style={styles.metricValue}>{todayMetrics.activeMinutes} min</Text>
+            <Text style={styles.sourceTag}>mock</Text>
+          </View>
+        </View>
+      </ScrollView>
+    </View>
+  );
+};
+
+export default AnalyticsScreen;
