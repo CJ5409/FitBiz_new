@@ -3,6 +3,7 @@ export type RootTabParamList = {
   WorkoutTracking: undefined;
   Analytics: undefined;
   Settings: undefined;
+  SensorTest: undefined;
 };
 
 export type AuthStackParamList = {
@@ -66,11 +67,23 @@ export enum WorkoutType {
 
 // Sensor and Location types
 export interface SensorReading {
-  type: 'accelerometer' | 'gyroscope' | 'magnetometer';
+  type: 'accelerometer' | 'gyroscope' | 'magnetometer' | 'devicemotion' | 'lightsensor' | 'barometer';
   x: number;
   y: number;
   z: number;
   timestamp: number;
+  // Additional motion data for DeviceMotion
+  rotation?: {
+    alpha: number;
+    beta: number;
+    gamma: number;
+  };
+  orientation?: number;
+  // Light sensor data
+  illuminance?: number;
+  // Barometer data
+  pressure?: number;
+  relativeAltitude?: number;
 }
 
 export interface SensorData {

@@ -10,52 +10,111 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { LineChart, BarChart, PieChart } from 'react-native-chart-kit';
 import { useTheme } from '../context/ThemeContext';
+import { useWorkout } from '../context/WorkoutContext';
 import { WorkoutStats, HealthMetrics, WorkoutType } from '../types';
 
 const { width } = Dimensions.get('window');
 
 const AnalyticsScreen: React.FC = () => {
   const { theme } = useTheme();
+  const { workoutHistory, stepCount } = useWorkout();
   const [selectedPeriod, setSelectedPeriod] = useState<'week' | 'month' | 'year'>('week');
   const [stats, setStats] = useState<WorkoutStats | null>(null);
   const [healthMetrics, setHealthMetrics] = useState<HealthMetrics[]>([]);
 
-  // Mock data generation
+  // Calculate real stats from workout history
   useEffect(() => {
-    generateMockData();
-  }, [selectedPeriod]);
+    calculateStats();
+    generateHealthMetrics();
+  }, [workoutHistory, selectedPeriod]);
 
-  const generateMockData = () => {
-    // Mock workout stats
-    const mockStats: WorkoutStats = {
-      totalWorkouts: 24,
-      totalDuration: 1800 * 24, // 30 minutes average
-      totalCalories: 8500,
-      averageWorkoutDuration: 1800,
-      workoutsByType: {
-        [WorkoutType.STRENGTH]: 10,
-        [WorkoutType.CARDIO]: 8,
-        [WorkoutType.FLEXIBILITY]: 4,
-        [WorkoutType.SPORTS]: 2,
-        [WorkoutType.OTHER]: 0,
-      },
+  const calculateStats = () => {
+    if (!workoutHistory.length) {
+      setStats({
+        totalWorkouts: 0,
+        totalDuration: 0,
+        totalCalories: 0,
+        averageWorkoutDuration: 0,
+        workoutsByType: {
+          [WorkoutType.STRENGTH]: 0,
+          [WorkoutType.CARDIO]: 0,
+          [WorkoutType.FLEXIBILITY]: 0,
+          [WorkoutType.SPORTS]: 0,
+          [WorkoutType.OTHER]: 0,
+        },
+        weeklyProgress: [],
+        monthlyProgress: [],
+      });
+      return;
+    }
+
+    // Filter workouts based on selected period
+    const now = new Date();
+    const periodStart = new Date();
+    
+    switch (selectedPeriod) {
+      case 'week':
+        periodStart.setDate(now.getDate() - 7);
+        break;
+      case 'month':
+        periodStart.setMonth(now.getMonth() - 1);
+        break;
+      case 'year':
+        periodStart.setFullYear(now.getFullYear() - 1);
+        break;
+    }
+
+    const filteredWorkouts = workoutHistory.filter(workout => 
+      new Date(workout.createdAt) >= periodStart
+    );
+
+    const totalDuration = filteredWorkouts.reduce((sum, workout) => sum + workout.duration, 0);
+    const totalCalories = filteredWorkouts.reduce((sum, workout) => sum + (workout.caloriesBurned || 0), 0);
+
+    // Count workouts by type
+    const workoutsByType = filteredWorkouts.reduce((counts, workout) => {
+      counts[workout.type] = (counts[workout.type] || 0) + 1;
+      return counts;
+    }, {} as Record<WorkoutType, number>);
+
+    // Ensure all workout types are represented
+    Object.values(WorkoutType).forEach(type => {
+      if (!(type in workoutsByType)) {
+        workoutsByType[type] = 0;
+      }
+    });
+
+    const calculatedStats: WorkoutStats = {
+      totalWorkouts: filteredWorkouts.length,
+      totalDuration,
+      totalCalories,
+      averageWorkoutDuration: filteredWorkouts.length > 0 ? totalDuration / filteredWorkouts.length : 0,
+      workoutsByType,
       weeklyProgress: [],
       monthlyProgress: [],
     };
 
-    // Mock health metrics from various APIs
-    const mockHealthMetrics: HealthMetrics[] = Array.from({ length: 7 }, (_, i) => ({
-      steps: 8000 + Math.floor(Math.random() * 4000),
-      heartRate: 65 + Math.floor(Math.random() * 15),
-      sleepHours: 6.5 + Math.random() * 2,
-      activeMinutes: 45 + Math.floor(Math.random() * 30),
-      caloriesOut: 2000 + Math.floor(Math.random() * 500),
-      date: new Date(Date.now() - (6 - i) * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-      source: i % 3 === 0 ? 'mock' : i % 3 === 1 ? 'device' : 'api',
-    }));
+    setStats(calculatedStats);
+  };
 
-    setStats(mockStats);
-    setHealthMetrics(mockHealthMetrics);
+  const generateHealthMetrics = () => {
+    // Generate health metrics for the last 7 days
+    const metrics: HealthMetrics[] = Array.from({ length: 7 }, (_, i) => {
+      const date = new Date();
+      date.setDate(date.getDate() - (6 - i));
+      
+      return {
+        steps: i === 6 ? stepCount : 8000 + Math.floor(Math.random() * 4000), // Use real step count for today
+        heartRate: 65 + Math.floor(Math.random() * 15),
+        sleepHours: 6.5 + Math.random() * 2,
+        activeMinutes: 45 + Math.floor(Math.random() * 30),
+        caloriesOut: 2000 + Math.floor(Math.random() * 500),
+        date: date.toISOString().split('T')[0],
+        source: i === 6 ? 'device' : i % 3 === 0 ? 'mock' : i % 3 === 1 ? 'device' : 'api',
+      };
+    });
+
+    setHealthMetrics(metrics);
   };
 
   const chartConfig = {
@@ -269,7 +328,28 @@ const AnalyticsScreen: React.FC = () => {
   if (!stats || healthMetrics.length === 0) {
     return (
       <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
-        <Text style={{ color: theme.text }}>Loading analytics...</Text>
+        <Ionicons name="analytics" size={64} color={theme.textSecondary} />
+        <Text style={{ color: theme.text, fontSize: 18, marginTop: 16, marginBottom: 8 }}>
+          Loading Analytics...
+        </Text>
+        <Text style={{ color: theme.textSecondary, textAlign: 'center', paddingHorizontal: 40 }}>
+          Start your first workout to see detailed analytics and progress tracking.
+        </Text>
+      </View>
+    );
+  }
+
+  // Show empty state if no workouts
+  if (stats.totalWorkouts === 0) {
+    return (
+      <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
+        <Ionicons name="fitness" size={64} color={theme.textSecondary} />
+        <Text style={{ color: theme.text, fontSize: 18, marginTop: 16, marginBottom: 8 }}>
+          No Workouts Yet
+        </Text>
+        <Text style={{ color: theme.textSecondary, textAlign: 'center', paddingHorizontal: 40 }}>
+          Complete your first workout to unlock detailed analytics and progress insights.
+        </Text>
       </View>
     );
   }

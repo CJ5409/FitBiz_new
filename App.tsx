@@ -6,7 +6,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { ThemeProvider, useTheme } from './src/context/ThemeContext';
 import { AuthProvider } from './src/context/AuthContext';
 import { WorkoutProvider } from './src/context/WorkoutContext';
-import MainTabNavigator from './src/components/MainTabNavigator';
+import { AppNavigator } from './src/components/AppNavigator';
 
 const AppContent: React.FC = () => {
   const { isDark } = useTheme();
@@ -14,7 +14,7 @@ const AppContent: React.FC = () => {
   return (
     <>
       <StatusBar style={isDark ? 'light' : 'dark'} />
-      <MainTabNavigator />
+      <AppNavigator />
     </>
   );
 };

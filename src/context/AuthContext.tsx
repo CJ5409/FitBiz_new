@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useState, ReactNode } from
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { User, LoginForm, RegisterForm, ApiResponse } from '../types';
 import { firebaseService } from '../services/FirebaseService';
+import { appInitializationService } from '../services/AppInitializationService';
 import { databaseService } from '../services/DatabaseService';
 
 interface AuthContextType {
@@ -38,8 +39,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     try {
       setIsLoading(true);
 
-      // Initialize database
-      await databaseService.initializeDatabase();
+      // Initialize app services (database, etc.)
+      await appInitializationService.initialize();
 
       // Check for stored user data
       const storedUserData = await AsyncStorage.getItem(STORAGE_KEYS.USER_DATA);
@@ -76,7 +77,10 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
       return result;
     } catch (error: any) {
-      console.error('Sign in error:', error);
+      // Only log authentication errors in development mode
+      if (__DEV__) {
+        console.log('Sign in info:', error.message || 'Authentication process interrupted');
+      }
       return {
         success: false,
         error: error.message,
@@ -106,7 +110,11 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
       return result;
     } catch (error: any) {
-      console.error('Sign up error:', error);
+      // Only log authentication errors in development mode
+      if (__DEV__) {
+        console.log('Registration info:', error.message || 'Registration process interrupted');
+      }
+      
       return {
         success: false,
         error: error.message,

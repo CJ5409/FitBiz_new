@@ -294,12 +294,26 @@ export const WorkoutProvider: React.FC<WorkoutProviderProps> = ({ children }) =>
 
   const startSensorTracking = async (): Promise<void> => {
     try {
-      // Start accelerometer tracking for movement detection
-      await sensorAPIService.startAccelerometerTracking((data) => {
+      // Start device motion tracking for movement detection (simulator-friendly)
+      await sensorAPIService.startDeviceMotionTracking((data) => {
         setSensorData(prev => [...prev.slice(-99), data]); // Keep last 100 readings
       }, 1000); // Update every second
 
-      console.log('Sensor tracking started');
+      // Start step counting
+      await sensorAPIService.startStepCountTracking((stepCount) => {
+        setStepCount(stepCount);
+      }, 5000); // Update every 5 seconds
+
+      // Optionally start light and barometer tracking for environmental data
+      await sensorAPIService.startLightSensorTracking((lightData) => {
+        console.log('💡 Light level:', lightData.illuminance, 'lux');
+      }, 10000); // Update every 10 seconds
+
+      await sensorAPIService.startBarometerTracking((barometerData) => {
+        console.log('🌡️ Pressure:', barometerData.pressure, 'hPa');
+      }, 15000); // Update every 15 seconds
+
+      console.log('✅ Simulator-friendly sensor tracking started');
     } catch (error) {
       console.error('Error starting sensor tracking:', error);
     }

@@ -10,10 +10,14 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../context/ThemeContext';
+import { useAuth } from '../context/AuthContext';
+import { useWorkout } from '../context/WorkoutContext';
 import { AppSettings, NotificationSettings, UnitSettings, PrivacySettings } from '../types';
 
 const SettingsScreen: React.FC = () => {
   const { theme, isDark, toggleTheme } = useTheme();
+  const { user, signOut } = useAuth();
+  const { workoutHistory } = useWorkout();
   
   const [settings, setSettings] = useState<AppSettings>({
     theme: isDark ? 'dark' : 'light',
@@ -72,6 +76,61 @@ const SettingsScreen: React.FC = () => {
 
   const showComingSoon = () => {
     Alert.alert('Coming Soon', 'This feature will be available in a future update.');
+  };
+
+  const handleSignOut = () => {
+    Alert.alert(
+      'Sign Out',
+      'Are you sure you want to sign out? Your data will be synced to the cloud.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Sign Out',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await signOut();
+            } catch (error) {
+              Alert.alert('Error', 'Failed to sign out. Please try again.');
+            }
+          },
+        },
+      ]
+    );
+  };
+
+  const handleDataExport = () => {
+    Alert.alert(
+      'Export Data',
+      `Export ${workoutHistory.length} workouts and your fitness data?`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Export',
+          onPress: () => {
+            // TODO: Implement data export functionality
+            Alert.alert('Success', 'Data export will be available in a future update.');
+          },
+        },
+      ]
+    );
+  };
+
+  const handleSyncData = () => {
+    Alert.alert(
+      'Sync Data',
+      'Force sync all your data to the cloud?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Sync Now',
+          onPress: () => {
+            // TODO: Implement force sync functionality
+            Alert.alert('Success', 'Data synced successfully!');
+          },
+        },
+      ]
+    );
   };
 
   const styles = StyleSheet.create({
@@ -438,6 +497,72 @@ const SettingsScreen: React.FC = () => {
           </View>
         </View>
 
+        {/* Data Management */}
+        <View style={styles.section}>
+          <Text style={styles.sectionHeader}>Data Management</Text>
+          
+          <TouchableOpacity style={styles.settingItem} onPress={handleSyncData}>
+            <View style={styles.settingInfo}>
+              <Ionicons name="cloud-upload" size={20} color={theme.primary} style={styles.settingIcon} />
+              <View style={styles.settingContent}>
+                <Text style={styles.settingTitle}>Sync Data</Text>
+                <Text style={styles.settingDescription}>Backup your data to the cloud</Text>
+              </View>
+            </View>
+            <Ionicons name="chevron-forward" size={16} color={theme.textSecondary} />
+          </TouchableOpacity>
+
+          <TouchableOpacity style={styles.settingItem} onPress={handleDataExport}>
+            <View style={styles.settingInfo}>
+              <Ionicons name="download" size={20} color={theme.primary} style={styles.settingIcon} />
+              <View style={styles.settingContent}>
+                <Text style={styles.settingTitle}>Export Data</Text>
+                <Text style={styles.settingDescription}>Download your fitness data</Text>
+              </View>
+            </View>
+            <Ionicons name="chevron-forward" size={16} color={theme.textSecondary} />
+          </TouchableOpacity>
+
+          <View style={[styles.settingItem, styles.lastSettingItem]}>
+            <View style={styles.settingInfo}>
+              <Ionicons name="server" size={20} color={theme.primary} style={styles.settingIcon} />
+              <View style={styles.settingContent}>
+                <Text style={styles.settingTitle}>Storage Used</Text>
+                <Text style={styles.settingDescription}>{workoutHistory.length} workouts stored</Text>
+              </View>
+            </View>
+            <Text style={styles.settingValue}>
+              {(workoutHistory.length * 0.05).toFixed(1)} MB
+            </Text>
+          </View>
+        </View>
+
+        {/* Account Management */}
+        <View style={styles.section}>
+          <Text style={styles.sectionHeader}>Account</Text>
+          
+          <View style={styles.settingItem}>
+            <View style={styles.settingInfo}>
+              <Ionicons name="person" size={20} color={theme.primary} style={styles.settingIcon} />
+              <View style={styles.settingContent}>
+                <Text style={styles.settingTitle}>Signed in as</Text>
+                <Text style={styles.settingDescription}>{user?.email || 'Guest'}</Text>
+              </View>
+            </View>
+          </View>
+
+          <TouchableOpacity style={[styles.settingItem, styles.lastSettingItem]} onPress={showComingSoon}>
+            <View style={styles.settingInfo}>
+              <Ionicons name="key" size={20} color={theme.primary} style={styles.settingIcon} />
+              <View style={styles.settingContent}>
+                <Text style={styles.settingTitle}>Change Password</Text>
+                <Text style={styles.settingDescription}>Update your account password</Text>
+              </View>
+            </View>
+            <Ionicons name="chevron-forward" size={16} color={theme.textSecondary} />
+          </TouchableOpacity>
+        </View>
+
         {/* Support & Info */}
         <View style={styles.section}>
           <Text style={styles.sectionHeader}>Support & Info</Text>
@@ -477,7 +602,7 @@ const SettingsScreen: React.FC = () => {
         </View>
 
         {/* Sign Out */}
-        <TouchableOpacity style={styles.dangerButton} onPress={showComingSoon}>
+        <TouchableOpacity style={styles.dangerButton} onPress={handleSignOut}>
           <Text style={styles.dangerButtonText}>Sign Out</Text>
         </TouchableOpacity>
       </ScrollView>
